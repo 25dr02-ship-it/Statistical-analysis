@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>統計手法えらびアシスタント</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="./styles.css">
+
+  <!-- React & ReactDOM (UMD build: 開発用ではなくProduction用で高速化) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+
+  <!-- Babel Standalone (ブラウザ内でJSXをトランスパイル) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- データ -->
+  <script src="./data.js"></script>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect } = React;
+
+    const Illustration = ({ type }) => {
+      switch (type) {
+        case 'continuous':
+          return (
+            <svg viewBox="0 0 200 100" className="ill-svg">
+              <rect x="20" y="45" width="160" height="20" rx="4" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="2" />
+              <line x1="40" y1="45" x2="40" y2="55" stroke="#94A3B8" strokeWidth="2" />
+              <line x1="80" y1="45" x2="80" y2="55" stroke="#94A3B8" strokeWidth="2" />
+              <line x1="120" y1="45" x2="120" y2="55" stroke="#94A3B8" strokeWidth="2" />
+              <line x1="160" y1="45" x2="160" y2="55" stroke="#94A3B8" strokeWidth="2" />
+              <text x="40" y="80" fontSize="14" textAnchor="middle" fill="#4B5563">1</text>
+              <text x="80" y="80" fontSize="14" textAnchor="middle" fill="#4B5563">2</text>
+              <text x="120" y="80" fontSize="14" textAnchor="middle" fill="#4B5563">3</text>
+              <text x="160" y="80" fontSize="14" textAnchor="middle" fill="#4B5563">4</text>
+              <text x="100" y="25" fontSize="12" textAnchor="middle" fill="#4B5563" fontWeight="bold">どこまでも細かく測れる値</text>
+              <path d="M 60 75 Q 80 90 100 75" fill="none" stroke="#60A5FA" strokeWidth="2" strokeDasharray="3 3" />
+              <text x="80" y="95" fontSize="10" textAnchor="middle" fill="#3B82F6">1.5なども存在</text>
+            </svg>
+          );
+        case 'categorical':
+          return (
+            <svg viewBox="0 0 200 100" className="ill-svg">
+              <circle cx="60" cy="45" r="25" fill="#FCA5A5" />
+              <rect x="90" y="20" width="45" height="45" rx="8" fill="#93C5FD" />
+              <polygon points="165,15 190,65 140,65" fill="#D8B4FE" />
+              <text x="100" y="95" fontSize="12" textAnchor="middle" fill="#4B5563" fontWeight="bold">名称・グループ分け</text>
+              <text x="60" y="50" fontSize="14" textAnchor="middle" fill="#fff" fontWeight="bold">A</text>
+              <text x="112" y="50" fontSize="14" textAnchor="middle" fill="#fff" fontWeight="bold">B</text>
+              <text x="165" y="55" fontSize="14" textAnchor="middle" fill="#fff" fontWeight="bold">C</text>
+            </svg>
+          );
+        case 'binary':
+          return (
+            <svg viewBox="0 0 200 100" className="ill-svg">
+              <rect x="50" y="25" width="40" height="40" rx="8" fill="#10B981" />
+              <rect x="110" y="25" width="40" height="40" rx="8" fill="#EF4444" />
+              <path d="M 58 45 L 65 52 L 82 35" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M 120 35 L 140 55 M 140 35 L 120 55" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+              <text x="100" y="90" fontSize="12" textAnchor="middle" fill="#4B5563" fontWeight="bold">「はい」か「いいえ」の2択</text>
+            </svg>
+          );
+        case 'normal_dist':
+          return (
+            <svg viewBox="0 0 200 100" className="ill-svg">
+              <defs>
+                <linearGradient id="normalGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.4" />
+                  <stop offset="100%" stopColor="#4F46E5" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
+              <path d="M 20 80 Q 60 80 80 40 T 100 10 T 120 40 T 140 80 T 180 80" fill="url(#normalGrad)" stroke="#4F46E5" strokeWidth="4" />
+              <line x1="100" y1="10" x2="100" y2="80" stroke="#4F46E5" strokeDasharray="4 4" strokeWidth="2" />
+              <circle cx="100" cy="10" r="4" fill="#4F46E5" />
+              <text x="100" y="98" fontSize="12" textAnchor="middle" fill="#4B5563" fontWeight="bold">左右対称な山型（極端な偏りなし）</text>
+            </svg>
+          );
+        case 'skewed_dist':
+          return (
+            <svg viewBox="0 0 200 100" className="ill-svg">
+              <defs>
+                <linearGradient id="skewedGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.4" />
+                  <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
+              <path d="M 10 80 Q 30 80 50 40 T 60 10 T 80 40 T 130 75 T 190 80" fill="url(#skewedGrad)" stroke="#F59E0B" strokeWidth="4" />
+              <line x1="60" y1="10" x2="60" y2="80" stroke="#F59E0B" strokeDasharray="4 4" strokeWidth="2" />
+              <text x="100" y="98" fontSize="12" textAnchor="middle" fill="#4B5563" fontWeight="bold">どちらかに偏っている</text>
+            </svg>
+          );
+        case 'scatter_normal':
+          return (
+            <svg viewBox="0 0 200 100" className="ill-svg">
+              <line x1="20" y1="80" x2="180" y2="80" stroke="#94A3B8" strokeWidth="2" />
+              <line x1="20" y1="80" x2="20" y2="10" stroke="#94A3B8" strokeWidth="2" />
+              <circle cx="40" cy="70" r="4" fill="#4F46E5" />
+              <circle cx="60" cy="65" r="4" fill="#4F46E5" />
+              <circle cx="80" cy="50" r="4" fill="#4F46E5" />
+              <circle cx="100" cy="45" r="4" fill="#4F46E5" />
+              <circle cx="120" cy="30" r="4" fill="#4F46E5" />
+              <circle cx="140" cy="35" r="4" fill="#4F46E5" />
+              <circle cx="160" cy="20" r="4" fill="#4F46E5" />
+              <line x1="30" y1="75" x2="170" y2="15" stroke="#F87171" strokeWidth="3" strokeDasharray="4 4" />
+              <text x="100" y="98" fontSize="12" textAnchor="middle" fill="#4B5563" fontWeight="bold">きれいな直線の関係</text>
+            </svg>
+          );
+        case 'scatter_skewed':
+          return (
+            <svg viewBox="0 0 200 100" className="ill-svg">
+              <line x1="20" y1="80" x2="180" y2="80" stroke="#94A3B8" strokeWidth="2" />
+              <line x1="20" y1="80" x2="20" y2="10" stroke="#94A3B8" strokeWidth="2" />
+              <circle cx="40" cy="70" r="4" fill="#F59E0B" />
+              <circle cx="60" cy="40" r="4" fill="#F59E0B" />
+              <circle cx="80" cy="60" r="4" fill="#F59E0B" />
+              <circle cx="100" cy="20" r="4" fill="#F59E0B" />
+              <circle cx="120" cy="80" r="4" fill="#F59E0B" />
+              <circle cx="70" cy="30" r="4" fill="#F59E0B" />
+              <circle cx="140" cy="50" r="4" fill="#F59E0B" />
+              <circle cx="160" cy="75" r="4" fill="#F59E0B" />
+              <text x="100" y="98" fontSize="12" textAnchor="middle" fill="#4B5563" fontWeight="bold">バラバラ・曲線・外れ値あり</text>
+            </svg>
+          );
+        default:
+          return null;
+      }
+    };
+
+    function App() {
+      // 状態管理
+      const [history, setHistory] = useState([]);
+      const [currentId, setCurrentId] = useState('q_goal');
+      const [progress, setProgress] = useState(10); // 簡易的なプログレスバー用
+
+      const { tree, results } = window.APP_DATA;
+
+      useEffect(() => {
+        // IDが変わるたびにプログレスバーを更新（最大5〜6問想定）
+        const newProgress = Math.min(10 + history.length * 15, 100);
+        setProgress(newProgress);
+      }, [history, currentId]);
+
+      // 選択肢をクリックしたとき
+      const handleOptionClick = (nextId) => {
+        setHistory([...history, currentId]);
+        setCurrentId(nextId);
+      };
+
+      // 戻るボタン
+      const handleBack = () => {
+        if (history.length === 0) return;
+        const newHistory = [...history];
+        const prevId = newHistory.pop();
+        setHistory(newHistory);
+        setCurrentId(prevId);
+      };
+
+      // 最初からやり直す
+      const handleReset = () => {
+        setHistory([]);
+        setCurrentId('q_goal');
+      };
+
+      // 現在表示すべきデータ
+      const isResult = currentId.startsWith('res_');
+
+      return (
+        <div style={{ padding: '20px 0' }}>
+          <div className="header">
+            <h1>統計手法えらびアシスタント</h1>
+            <p>かんたんな質問に答えるだけで、あなたにぴったりの解析手法を提案します。</p>
+          </div>
+
+          <div className="card">
+            <div className="progress-indicator" style={{ width: `${progress}%` }}></div>
+
+            {!isResult ? (
+              // --- 質問画面 ---
+              <div>
+                <h2 className="question-title">{tree[currentId]?.text || 'エラー: 質問が見つかりません'}</h2>
+                <div className="options-list">
+                  {tree[currentId]?.options.map((option, idx) => (
+                    <button
+                      key={idx}
+                      className={`option-btn ${option.illustration ? 'has-illustration' : ''}`}
+                      onClick={() => handleOptionClick(option.next)}
+                    >
+                      {option.illustration && <Illustration type={option.illustration} />}
+                      <span>{option.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              // --- 結果画面 ---
+              <div>
+                {results[currentId] ? (
+                  <div>
+                    <div className="result-header">
+                      <span className="result-badge">おすすめの統計手法</span>
+                      <h2 className="result-name">{results[currentId].name}</h2>
+                    </div>
+
+                    <div className="result-section">
+                      <h3>💡 なぜこの手法？</h3>
+                      <p>{results[currentId].reason}</p>
+                    </div>
+
+                    <div className="result-section">
+                      <h3>🎯 使う場面</h3>
+                      <p>{results[currentId].usage}</p>
+                    </div>
+
+                    {results[currentId].note && (
+                      <div className="result-section note-box">
+                        <h3>⚠️ 注意点</h3>
+                        <p>{results[currentId].note}</p>
+                      </div>
+                    )}
+
+                    {results[currentId].alternatives && results[currentId].alternatives.length > 0 && (
+                      <div className="result-section alts-box">
+                        <h3>🔄 代替の候補</h3>
+                        <p>{results[currentId].alternatives.join('、')}</p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <h2 className="result-name">エラー：結果が見つかりません</h2>
+                    <p>定義されていない結果ID({currentId})に到達しました。</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ナビゲーションボタン */}
+            <div className="nav-buttons">
+              {history.length > 0 ? (
+                <button className="btn btn-secondary" onClick={handleBack}>
+                  ← ひとつ前に戻る
+                </button>
+              ) : <div></div>}
+
+              {isResult && (
+                <button className="btn btn-primary" style={{ width: 'auto' }} onClick={handleReset}>
+                  条件を変えてやり直す
+                </button>
+              )}
+            </div>
+
+            {/* 免責事項 (結果画面のみ) */}
+            {isResult && (
+              <p className="disclaimer">
+                ※最終的な手法的確性の判断は、研究デザインや実際のデータの分布を確認した上で行ってください。
+              </p>
+            )}
+          </div>
+
+          {history.length > 0 && !isResult && (
+            <div style={{ textAlign: 'center', marginTop: '20px' }}>
+              <button className="btn btn-secondary" style={{ fontSize: '0.85rem' }} onClick={handleReset}>
+                最初からやり直す
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+
+</html>
